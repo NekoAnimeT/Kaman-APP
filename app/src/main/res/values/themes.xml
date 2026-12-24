@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Kaman" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">@font/vazirmatn_regular</item>
+        <item name="android:windowBackground">#F6F6F4</item>
+        <item name="android:statusBarColor">#F6F6F4</item>
+        <item name="android:navigationBarColor">#F6F6F4</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:colorPrimary">#111111</item>
+        <item name="android:colorAccent">#111111</item>
+    </style>
+</resources>

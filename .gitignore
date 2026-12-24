@@ -1,0 +1,11 @@
+.gradle/
+build/
+app/build/
+local.properties
+keystore.properties
+*.keystore
+*.apk
+build-manual/
+.deps/
+*.idsig
+app/src/main/res/font/*.ttf
