@@ -38,7 +38,7 @@ echo "== resources =="
   --manifest app/src/main/AndroidManifest.xml \
   --java "$WORK/gen" \
   --min-sdk-version 26 --target-sdk-version 34 \
-  --version-code 2 --version-name 0.2.0 \
+  --version-code 3 --version-name 0.2.1 \
   "$WORK/compiled.zip"
 
 echo "== kotlin =="
@@ -61,7 +61,7 @@ cp "$WORK/unsigned.apk" "$WORK/with-dex.apk"
 (cd "$WORK/dex" && zip -q ../with-dex.apk classes.dex)
 "$BT/zipalign" -f 4 "$WORK/with-dex.apk" "$WORK/aligned.apk"
 
-OUT="Kaman-v0.2.0-arm64.apk"
+OUT="Kaman-v0.2.1-arm64.apk"
 if [ -f keystore.properties ]; then
   # shellcheck disable=SC1091
   STORE_FILE=$(grep '^storeFile=' keystore.properties | cut -d= -f2-)

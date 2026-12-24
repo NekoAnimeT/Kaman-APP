@@ -142,6 +142,18 @@ class KamanVpnService : VpnService() {
         }
         startForeground(NOTIFICATION_ID, buildNotification("در حال اتصال به ${parsed.name}…"))
 
+        // Handshake FIRST, TUN only after the server answers. Establishing
+        // the TUN before the handshake blackholes every app's traffic
+        // (including the user's SSH terminal) while connecting/retrying,
+        // and if the server never answers the phone stays offline.
+        // Once established, the TUN stays up across reconnects.
+        spawn("kaman-manager") { managerLoop(parsed) }
+    }
+
+    /** Establishes the TUN device once, after the first handshake. */
+    @Synchronized
+    private fun ensureTun(parsed: KamanLink): Boolean {
+        if (tun != null) return true
         val descriptor = try {
             Builder()
                 .setSession("Kaman · ${parsed.name}")
@@ -161,16 +173,7 @@ class KamanVpnService : VpnService() {
         } catch (e: Exception) {
             Log.e(TAG, "establish failed", e)
             null
-        }
-        if (descriptor == null) {
-            Status.update {
-                it.copy(state = TunnelState.ERROR, message = "ساخت تونل ناموفق بود؛ مجوز VPN را بررسی کن")
-            }
-            running.set(false)
-            stopForeground(STOP_FOREGROUND_REMOVE)
-            stopSelf()
-            return
-        }
+        } ?: return false
         tun = descriptor
 
         scheduler = Executors.newScheduledThreadPool(2)
@@ -180,10 +183,9 @@ class KamanVpnService : VpnService() {
         scheduler?.scheduleWithFixedDelay(
             { safeRehandshake() }, REHANDSHAKE_MINUTES, REHANDSHAKE_MINUTES, TimeUnit.MINUTES
         )
-
         registerNetworkCallback()
         spawn("kaman-tun-reader") { tunReaderLoop(descriptor) }
-        spawn("kaman-manager") { managerLoop(parsed) }
+        return true
     }
 
     /**
@@ -223,6 +225,16 @@ class KamanVpnService : VpnService() {
                     continue
                 }
                 session = established
+                if (!ensureTun(parsed)) {
+                    Status.update {
+                        it.copy(state = TunnelState.ERROR, message = "ساخت تونل ناموفق بود؛ مجوز VPN را بررسی کن")
+                    }
+                    running.set(false)
+                    try { sock.close() } catch (_: Exception) { }
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                    stopSelf()
+                    break
+                }
                 backoffMs = 1_000L
                 reconnectRequested = false
                 Status.update {
